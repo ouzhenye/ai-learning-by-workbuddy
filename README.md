@@ -22,6 +22,7 @@ ai-learning-workbuddy/
 ├── index.html          # 渲染产物（勿手改），由 build.py 生成
 ├── template.html       # 页面模板与全部交互逻辑
 ├── build.py            # 幂等渲染器 + 数据校验（依赖环 / 稳定 ID / 清单计数）
+├── sync.py             # 一键同步：合并 inbox → 渲染 → commit → push
 ├── data/
 │   ├── state.json      # 唯一数据源：路线、每日内容、学习记录、已推送清单、变更日志
 │   ├── inbox/          # 放入导出的 study-record-*.json，次日自动任务合并
@@ -35,6 +36,23 @@ ai-learning-workbuddy/
 python3 build.py        # 校验 state.json 并重新渲染 index.html
 open index.html         # 浏览器打开页面
 ```
+
+## 一键同步到 GitHub（sync.py）
+
+答完题把导出的 `study-record-YYYY-MM-DD.json` 放进 `data/inbox/`，然后：
+
+```bash
+python3 sync.py --dry-run     # 预演：只打印将合并的记录，不写盘、不提交
+python3 sync.py               # 合并 → 渲染 → commit → push
+python3 sync.py --no-push     # 只做本地合并与提交，不推送
+GITHUB_TOKEN=github_pat_xxx python3 sync.py   # 用临时 PAT 推送（仅本次进程内存传入，不落盘）
+```
+
+- 同一日期重复提交按 `submitted_at` 保留最新，较旧的提交会被跳过。
+- 合并后的文件自动移到 `data/inbox/archive/`，不会重复计入。
+- 无变更时自动跳过 commit，重复运行安全（幂等）。
+- 推送凭据优先读取环境变量 `GITHUB_TOKEN`，否则使用本机 git 凭据（SSH key / 钥匙串）。
+- 每天 10:15 自动任务新增的知识点会直接写入 `state.json`；之后执行一次 `python3 sync.py`（或 `git push`）即可把当日新内容同步上线。
 
 ## 页面模块
 
