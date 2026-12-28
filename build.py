@@ -69,7 +69,7 @@ def validate(s):
 
 def render(s):
     tpl = TEMPLATE.read_text(encoding="utf-8")
-    payload = json.dumps(s, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    payload = json.dumps(s, ensure_ascii=False, indent=2).replace("</", "<\\/")
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     html = tpl.replace("__APP_DATA__", payload).replace("__BUILD_TIME__", stamp)
     OUTPUT.write_text(html, encoding="utf-8")
