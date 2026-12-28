@@ -7,10 +7,25 @@
     "created_at": "2026-12-28",
     "schedule": "每天 10:15",
     "timezone": "Asia/Shanghai",
-    "base_quota": { "knowledge": 10, "quiz": 10 },
-    "quota_range": { "knowledge": [6, 15], "quiz": [6, 15] },
+    "base_quota": {
+      "knowledge": 10,
+      "quiz": 10
+    },
+    "quota_range": {
+      "knowledge": [
+        6,
+        15
+      ],
+      "quiz": [
+        6,
+        15
+      ]
+    },
     "dedup_window_days": 30,
-    "review_ratio": [0.2, 0.4],
+    "review_ratio": [
+      0.2,
+      0.4
+    ],
     "target_retention": 0.9,
     "sources": [
       "ima 知识库《大模型应用：从提示工程到AI智能体》PDF",
@@ -26,114 +41,1215 @@
     ]
   },
   "rules": [
-    { "id": "R0", "name": "基线配额", "condition": "无异常信号", "action": "知识点 10 条、选择题 10 道", "evidence": "默认配置 base_quota" },
-    { "id": "R1", "name": "薄弱降载", "condition": "近 3 日正确率 < 0.60", "action": "新知配额 ×0.5，复习题占比提升至 0.40，优先取掌握度 < 60 的知识点", "evidence": "ai-smart-education 阈值：正确率 < 40% 降难、≥70% 升难；mastery_score < 60 优先出题" },
-    { "id": "R2", "name": "积压熔断", "condition": "待复习队列 > 1.5 × 日均到期量", "action": "新知配额归零，当日仅安排到期复习，不累计债务", "evidence": "CSDN 自适应系统实战拆解；Hermes 固定预算不积压原则" },
-    { "id": "R3", "name": "进阶加量", "condition": "近 3 日正确率 > 0.85 且无积压", "action": "新知配额 ×1.2（上限受稳态负荷约束），螺旋层允许从 L2 起步", "evidence": "ai-smart-education 升难阈值；螺旋式课程复杂度递增" },
-    { "id": "R4", "name": "稳态负荷上限", "condition": "任何情况下", "action": "每日新知识点不超过 15；10 张/天对应未来 30 天约 50–70 次复习，属可持续区间", "evidence": "稳态复习次数/天 ≈ 新卡数/天 × 前 30 天每卡平均复习次数（SM-2 默认 5–7 次）" },
-    { "id": "R5", "name": "时间预算约束", "condition": "任何情况下", "action": "题目数 ≤ (时间预算 T 分钟 × 60) / 单题平均耗时；识别类 5–10 秒，应用类 15–25 秒", "evidence": "每日复习负荷管理与单题耗时实测区间" },
-    { "id": "R6", "name": "难度动态", "condition": "主题难度 ≥ 4 或连续两日正确率 < 0.60", "action": "该主题题目数 ×1.5，螺旋层回退一级，并回溯检查先修节点", "evidence": "知识点前置回溯与难度分流（≤2 记忆、3 理解、≥4 应用）" },
-    { "id": "R7", "name": "去重硬约束", "condition": "每次生成前", "action": "排除近 30 天内「同一 topic × 同一螺旋层 × 同一认知步骤」；稳定 ID 幂等；相似度 > 0.99 合并", "evidence": "三层去重与稳定 ID 幂等入库" }
+    {
+      "id": "R0",
+      "name": "基线配额",
+      "condition": "无异常信号",
+      "action": "知识点 10 条、选择题 10 道",
+      "evidence": "默认配置 base_quota"
+    },
+    {
+      "id": "R1",
+      "name": "薄弱降载",
+      "condition": "近 3 日正确率 < 0.60",
+      "action": "新知配额 ×0.5，复习题占比提升至 0.40，优先取掌握度 < 60 的知识点",
+      "evidence": "ai-smart-education 阈值：正确率 < 40% 降难、≥70% 升难；mastery_score < 60 优先出题"
+    },
+    {
+      "id": "R2",
+      "name": "积压熔断",
+      "condition": "待复习队列 > 1.5 × 日均到期量",
+      "action": "新知配额归零，当日仅安排到期复习，不累计债务",
+      "evidence": "CSDN 自适应系统实战拆解；Hermes 固定预算不积压原则"
+    },
+    {
+      "id": "R3",
+      "name": "进阶加量",
+      "condition": "近 3 日正确率 > 0.85 且无积压",
+      "action": "新知配额 ×1.2（上限受稳态负荷约束），螺旋层允许从 L2 起步",
+      "evidence": "ai-smart-education 升难阈值；螺旋式课程复杂度递增"
+    },
+    {
+      "id": "R4",
+      "name": "稳态负荷上限",
+      "condition": "任何情况下",
+      "action": "每日新知识点不超过 15；10 张/天对应未来 30 天约 50–70 次复习，属可持续区间",
+      "evidence": "稳态复习次数/天 ≈ 新卡数/天 × 前 30 天每卡平均复习次数（SM-2 默认 5–7 次）"
+    },
+    {
+      "id": "R5",
+      "name": "时间预算约束",
+      "condition": "任何情况下",
+      "action": "题目数 ≤ (时间预算 T 分钟 × 60) / 单题平均耗时；识别类 5–10 秒，应用类 15–25 秒",
+      "evidence": "每日复习负荷管理与单题耗时实测区间"
+    },
+    {
+      "id": "R6",
+      "name": "难度动态",
+      "condition": "主题难度 ≥ 4 或连续两日正确率 < 0.60",
+      "action": "该主题题目数 ×1.5，螺旋层回退一级，并回溯检查先修节点",
+      "evidence": "知识点前置回溯与难度分流（≤2 记忆、3 理解、≥4 应用）"
+    },
+    {
+      "id": "R7",
+      "name": "去重硬约束",
+      "condition": "每次生成前",
+      "action": "排除近 30 天内「同一 topic × 同一螺旋层 × 同一认知步骤」；稳定 ID 幂等；相似度 > 0.99 合并",
+      "evidence": "三层去重与稳定 ID 幂等入库"
+    }
   ],
   "domains": [
-    { "id": "D1", "name": "模型与 API 基础" },
-    { "id": "D2", "name": "提示词与上下文" },
-    { "id": "D3", "name": "检索增强 RAG" },
-    { "id": "D4", "name": "Agent 与工具调用" },
-    { "id": "D5", "name": "评测与上线治理" },
-    { "id": "D6", "name": "模型原理进阶" }
+    {
+      "id": "D1",
+      "name": "模型与 API 基础"
+    },
+    {
+      "id": "D2",
+      "name": "提示词与上下文"
+    },
+    {
+      "id": "D3",
+      "name": "检索增强 RAG"
+    },
+    {
+      "id": "D4",
+      "name": "Agent 与工具调用"
+    },
+    {
+      "id": "D5",
+      "name": "评测与上线治理"
+    },
+    {
+      "id": "D6",
+      "name": "模型原理进阶"
+    }
   ],
   "stages": [
-    { "id": "S1", "name": "工程接入与可控调用", "goal": "能稳定调用云端大模型 API，正确处理请求构造、异常、凭据与输出解析，形成工程化习惯", "deliverable": "可交互的命令行问答程序（含超时、重试、日志、多轮上下文、退出指令）", "domain": "D1", "topics": ["T01","T02","T03","T04","T05","T06","T07","T08","T09","T10"], "status": "进行中" },
-    { "id": "S2", "name": "提示词与上下文工程", "goal": "掌握提示词结构、上下文管理、结构化输出与提示词评估方法，让输出稳定可控", "deliverable": "带版本管理与回归测试集的垂直领域提示词模板", "domain": "D2", "topics": ["T11","T12","T13","T14","T15","T16","T17","T18"], "status": "未开始" },
-    { "id": "S3", "name": "知识增强 RAG", "goal": "理解检索增强生成的完整链路，能搭建可追溯、可评估的知识问答服务", "deliverable": "可演示的企业知识库问答服务（含切分、混合检索、重排、引用溯源）", "domain": "D3", "topics": ["T19","T20","T21","T22","T23","T24","T25"], "status": "未开始" },
-    { "id": "S4", "name": "Agent 与工作流编排", "goal": "掌握任务拆解、工具注册、记忆与失败重试，能编排多步骤任务助手", "deliverable": "多步骤任务助手（含工具调用、审批节点与失败兜底）", "domain": "D4", "topics": ["T26","T27","T28","T29","T30","T31","T32"], "status": "未开始" },
-    { "id": "S5", "name": "评测、成本与上线治理", "goal": "建立离线评测集、可观测链路与成本控制，把原型变成可上线服务", "deliverable": "一套离线评测集 + 日志与成本看板 + 灰度回滚方案", "domain": "D5", "topics": ["T33","T34","T35","T36","T37","T38"], "status": "未开始" },
-    { "id": "S6", "name": "模型原理进阶（选修）", "goal": "补齐 Transformer、训练范式与推理优化原理，具备方案选型与微调能力", "deliverable": "一次消费级显卡上的小规模 LoRA 微调与效果对比报告", "domain": "D6", "topics": ["T39","T40","T41","T42","T43"], "status": "未开始" }
+    {
+      "id": "S1",
+      "name": "工程接入与可控调用",
+      "goal": "能稳定调用云端大模型 API，正确处理请求构造、异常、凭据与输出解析，形成工程化习惯",
+      "deliverable": "可交互的命令行问答程序（含超时、重试、日志、多轮上下文、退出指令）",
+      "domain": "D1",
+      "topics": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10"
+      ],
+      "status": "进行中"
+    },
+    {
+      "id": "S2",
+      "name": "提示词与上下文工程",
+      "goal": "掌握提示词结构、上下文管理、结构化输出与提示词评估方法，让输出稳定可控",
+      "deliverable": "带版本管理与回归测试集的垂直领域提示词模板",
+      "domain": "D2",
+      "topics": [
+        "T11",
+        "T12",
+        "T13",
+        "T14",
+        "T15",
+        "T16",
+        "T17",
+        "T18"
+      ],
+      "status": "未开始"
+    },
+    {
+      "id": "S3",
+      "name": "知识增强 RAG",
+      "goal": "理解检索增强生成的完整链路，能搭建可追溯、可评估的知识问答服务",
+      "deliverable": "可演示的企业知识库问答服务（含切分、混合检索、重排、引用溯源）",
+      "domain": "D3",
+      "topics": [
+        "T19",
+        "T20",
+        "T21",
+        "T22",
+        "T23",
+        "T24",
+        "T25"
+      ],
+      "status": "未开始"
+    },
+    {
+      "id": "S4",
+      "name": "Agent 与工作流编排",
+      "goal": "掌握任务拆解、工具注册、记忆与失败重试，能编排多步骤任务助手",
+      "deliverable": "多步骤任务助手（含工具调用、审批节点与失败兜底）",
+      "domain": "D4",
+      "topics": [
+        "T26",
+        "T27",
+        "T28",
+        "T29",
+        "T30",
+        "T31",
+        "T32"
+      ],
+      "status": "未开始"
+    },
+    {
+      "id": "S5",
+      "name": "评测、成本与上线治理",
+      "goal": "建立离线评测集、可观测链路与成本控制，把原型变成可上线服务",
+      "deliverable": "一套离线评测集 + 日志与成本看板 + 灰度回滚方案",
+      "domain": "D5",
+      "topics": [
+        "T33",
+        "T34",
+        "T35",
+        "T36",
+        "T37",
+        "T38"
+      ],
+      "status": "未开始"
+    },
+    {
+      "id": "S6",
+      "name": "模型原理进阶（选修）",
+      "goal": "补齐 Transformer、训练范式与推理优化原理，具备方案选型与微调能力",
+      "deliverable": "一次消费级显卡上的小规模 LoRA 微调与效果对比报告",
+      "domain": "D6",
+      "topics": [
+        "T39",
+        "T40",
+        "T41",
+        "T42",
+        "T43"
+      ],
+      "status": "未开始"
+    }
   ],
   "topics": [
-    { "id": "T01", "stage": "S1", "domain": "D1", "name": "LLM API 请求结构", "prereq": [], "difficulty": 1, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T02", "stage": "S1", "domain": "D1", "name": "Token、上下文与计费", "prereq": ["T01"], "difficulty": 2, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T03", "stage": "S1", "domain": "D1", "name": "消息角色 System / User / Assistant", "prereq": ["T01"], "difficulty": 1, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T04", "stage": "S1", "domain": "D1", "name": "采样参数 temperature / top_p", "prereq": ["T01"], "difficulty": 2, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T05", "stage": "S1", "domain": "D1", "name": "流式输出 SSE", "prereq": ["T01"], "difficulty": 2, "spirals": ["L1","L2","L3"] },
-    { "id": "T06", "stage": "S1", "domain": "D1", "name": "超时、重试与指数退避", "prereq": ["T01"], "difficulty": 2, "spirals": ["L1","L2","L3"] },
-    { "id": "T07", "stage": "S1", "domain": "D1", "name": "结构化输出与 JSON 校验", "prereq": ["T03","T04"], "difficulty": 3, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T08", "stage": "S1", "domain": "D1", "name": "凭据管理与环境变量", "prereq": ["T01"], "difficulty": 1, "spirals": ["L1","L2","L3"] },
-    { "id": "T09", "stage": "S1", "domain": "D1", "name": "错误分类与降级兜底", "prereq": ["T06"], "difficulty": 3, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T10", "stage": "S1", "domain": "D1", "name": "多模型统一接入与选型", "prereq": ["T02","T08"], "difficulty": 3, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T11", "stage": "S2", "domain": "D2", "name": "提示词五要素", "prereq": ["T03"], "difficulty": 1, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T12", "stage": "S2", "domain": "D2", "name": "少样本示例设计", "prereq": ["T11"], "difficulty": 2, "spirals": ["L1","L2","L3"] },
-    { "id": "T13", "stage": "S2", "domain": "D2", "name": "思维链与任务拆分", "prereq": ["T11"], "difficulty": 3, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T14", "stage": "S2", "domain": "D2", "name": "上下文窗口与截断策略", "prereq": ["T02"], "difficulty": 3, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T15", "stage": "S2", "domain": "D2", "name": "多轮对话摘要", "prereq": ["T14"], "difficulty": 3, "spirals": ["L1","L2","L3"] },
-    { "id": "T16", "stage": "S2", "domain": "D2", "name": "提示注入与角色隔离", "prereq": ["T03","T11"], "difficulty": 4, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T17", "stage": "S2", "domain": "D2", "name": "提示词版本与回归测试", "prereq": ["T11"], "difficulty": 3, "spirals": ["L1","L2","L3"] },
-    { "id": "T18", "stage": "S2", "domain": "D2", "name": "幻觉成因与四大缓解路径", "prereq": ["T11","T19"], "difficulty": 3, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T19", "stage": "S3", "domain": "D3", "name": "Embedding 与向量表示", "prereq": ["T02"], "difficulty": 3, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T20", "stage": "S3", "domain": "D3", "name": "文档切分策略", "prereq": ["T19"], "difficulty": 3, "spirals": ["L1","L2","L3"] },
-    { "id": "T21", "stage": "S3", "domain": "D3", "name": "向量检索与混合检索", "prereq": ["T19","T20"], "difficulty": 4, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T22", "stage": "S3", "domain": "D3", "name": "重排 Rerank", "prereq": ["T21"], "difficulty": 3, "spirals": ["L1","L2","L3"] },
-    { "id": "T23", "stage": "S3", "domain": "D3", "name": "引用溯源与可解释", "prereq": ["T21"], "difficulty": 3, "spirals": ["L1","L2","L3"] },
-    { "id": "T24", "stage": "S3", "domain": "D3", "name": "RAG 评估指标", "prereq": ["T21","T33"], "difficulty": 4, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T25", "stage": "S3", "domain": "D3", "name": "索引更新与幂等", "prereq": ["T20"], "difficulty": 4, "spirals": ["L1","L2","L3"] },
-    { "id": "T26", "stage": "S4", "domain": "D4", "name": "Function Calling 与工具注册", "prereq": ["T07"], "difficulty": 3, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T27", "stage": "S4", "domain": "D4", "name": "ReAct 与 Agent Loop", "prereq": ["T26"], "difficulty": 4, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T28", "stage": "S4", "domain": "D4", "name": "任务拆解与规划", "prereq": ["T13","T27"], "difficulty": 4, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T29", "stage": "S4", "domain": "D4", "name": "记忆与状态管理", "prereq": ["T15","T27"], "difficulty": 4, "spirals": ["L1","L2","L3"] },
-    { "id": "T30", "stage": "S4", "domain": "D4", "name": "失败重试与人工审批", "prereq": ["T09","T27"], "difficulty": 4, "spirals": ["L1","L2","L3"] },
-    { "id": "T31", "stage": "S4", "domain": "D4", "name": "多智能体协作", "prereq": ["T28"], "difficulty": 5, "spirals": ["L1","L2","L3"] },
-    { "id": "T32", "stage": "S4", "domain": "D4", "name": "MCP 与工具生态", "prereq": ["T26"], "difficulty": 4, "spirals": ["L1","L2","L3"] },
-    { "id": "T33", "stage": "S5", "domain": "D5", "name": "离线评测集与 Rubric", "prereq": ["T17"], "difficulty": 4, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T34", "stage": "S5", "domain": "D5", "name": "可观测性与链路日志", "prereq": ["T09","T29"], "difficulty": 4, "spirals": ["L1","L2","L3"] },
-    { "id": "T35", "stage": "S5", "domain": "D5", "name": "缓存、并发与限流", "prereq": ["T06","T10"], "difficulty": 4, "spirals": ["L1","L2","L3"] },
-    { "id": "T36", "stage": "S5", "domain": "D5", "name": "分层模型与成本优化", "prereq": ["T02","T10"], "difficulty": 4, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T37", "stage": "S5", "domain": "D5", "name": "内容合规与数据脱敏", "prereq": ["T08","T16"], "difficulty": 4, "spirals": ["L1","L2","L3"] },
-    { "id": "T38", "stage": "S5", "domain": "D5", "name": "灰度、回滚与版本治理", "prereq": ["T17","T34"], "difficulty": 5, "spirals": ["L1","L2","L3"] },
-    { "id": "T39", "stage": "S6", "domain": "D6", "name": "Transformer 与自注意力", "prereq": ["T02"], "difficulty": 4, "spirals": ["L1","L2","L3","L4"] },
-    { "id": "T40", "stage": "S6", "domain": "D6", "name": "预训练 / SFT / 对齐", "prereq": ["T39"], "difficulty": 4, "spirals": ["L1","L2","L3"] },
-    { "id": "T41", "stage": "S6", "domain": "D6", "name": "LoRA 与参数高效微调", "prereq": ["T40"], "difficulty": 5, "spirals": ["L1","L2","L3"] },
-    { "id": "T42", "stage": "S6", "domain": "D6", "name": "KV Cache 与量化推理", "prereq": ["T39"], "difficulty": 5, "spirals": ["L1","L2","L3"] },
-    { "id": "T43", "stage": "S6", "domain": "D6", "name": "多模态基础", "prereq": ["T39"], "difficulty": 4, "spirals": ["L1","L2","L3"] }
+    {
+      "id": "T01",
+      "stage": "S1",
+      "domain": "D1",
+      "name": "LLM API 请求结构",
+      "prereq": [],
+      "difficulty": 1,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T02",
+      "stage": "S1",
+      "domain": "D1",
+      "name": "Token、上下文与计费",
+      "prereq": [
+        "T01"
+      ],
+      "difficulty": 2,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T03",
+      "stage": "S1",
+      "domain": "D1",
+      "name": "消息角色 System / User / Assistant",
+      "prereq": [
+        "T01"
+      ],
+      "difficulty": 1,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T04",
+      "stage": "S1",
+      "domain": "D1",
+      "name": "采样参数 temperature / top_p",
+      "prereq": [
+        "T01"
+      ],
+      "difficulty": 2,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T05",
+      "stage": "S1",
+      "domain": "D1",
+      "name": "流式输出 SSE",
+      "prereq": [
+        "T01"
+      ],
+      "difficulty": 2,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T06",
+      "stage": "S1",
+      "domain": "D1",
+      "name": "超时、重试与指数退避",
+      "prereq": [
+        "T01"
+      ],
+      "difficulty": 2,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T07",
+      "stage": "S1",
+      "domain": "D1",
+      "name": "结构化输出与 JSON 校验",
+      "prereq": [
+        "T03",
+        "T04"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T08",
+      "stage": "S1",
+      "domain": "D1",
+      "name": "凭据管理与环境变量",
+      "prereq": [
+        "T01"
+      ],
+      "difficulty": 1,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T09",
+      "stage": "S1",
+      "domain": "D1",
+      "name": "错误分类与降级兜底",
+      "prereq": [
+        "T06"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T10",
+      "stage": "S1",
+      "domain": "D1",
+      "name": "多模型统一接入与选型",
+      "prereq": [
+        "T02",
+        "T08"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T11",
+      "stage": "S2",
+      "domain": "D2",
+      "name": "提示词五要素",
+      "prereq": [
+        "T03"
+      ],
+      "difficulty": 1,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T12",
+      "stage": "S2",
+      "domain": "D2",
+      "name": "少样本示例设计",
+      "prereq": [
+        "T11"
+      ],
+      "difficulty": 2,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T13",
+      "stage": "S2",
+      "domain": "D2",
+      "name": "思维链与任务拆分",
+      "prereq": [
+        "T11"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T14",
+      "stage": "S2",
+      "domain": "D2",
+      "name": "上下文窗口与截断策略",
+      "prereq": [
+        "T02"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T15",
+      "stage": "S2",
+      "domain": "D2",
+      "name": "多轮对话摘要",
+      "prereq": [
+        "T14"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T16",
+      "stage": "S2",
+      "domain": "D2",
+      "name": "提示注入与角色隔离",
+      "prereq": [
+        "T03",
+        "T11"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T17",
+      "stage": "S2",
+      "domain": "D2",
+      "name": "提示词版本与回归测试",
+      "prereq": [
+        "T11"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T18",
+      "stage": "S2",
+      "domain": "D2",
+      "name": "幻觉成因与四大缓解路径",
+      "prereq": [
+        "T11",
+        "T19"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T19",
+      "stage": "S3",
+      "domain": "D3",
+      "name": "Embedding 与向量表示",
+      "prereq": [
+        "T02"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T20",
+      "stage": "S3",
+      "domain": "D3",
+      "name": "文档切分策略",
+      "prereq": [
+        "T19"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T21",
+      "stage": "S3",
+      "domain": "D3",
+      "name": "向量检索与混合检索",
+      "prereq": [
+        "T19",
+        "T20"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T22",
+      "stage": "S3",
+      "domain": "D3",
+      "name": "重排 Rerank",
+      "prereq": [
+        "T21"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T23",
+      "stage": "S3",
+      "domain": "D3",
+      "name": "引用溯源与可解释",
+      "prereq": [
+        "T21"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T24",
+      "stage": "S3",
+      "domain": "D3",
+      "name": "RAG 评估指标",
+      "prereq": [
+        "T21",
+        "T33"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T25",
+      "stage": "S3",
+      "domain": "D3",
+      "name": "索引更新与幂等",
+      "prereq": [
+        "T20"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T26",
+      "stage": "S4",
+      "domain": "D4",
+      "name": "Function Calling 与工具注册",
+      "prereq": [
+        "T07"
+      ],
+      "difficulty": 3,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T27",
+      "stage": "S4",
+      "domain": "D4",
+      "name": "ReAct 与 Agent Loop",
+      "prereq": [
+        "T26"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T28",
+      "stage": "S4",
+      "domain": "D4",
+      "name": "任务拆解与规划",
+      "prereq": [
+        "T13",
+        "T27"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T29",
+      "stage": "S4",
+      "domain": "D4",
+      "name": "记忆与状态管理",
+      "prereq": [
+        "T15",
+        "T27"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T30",
+      "stage": "S4",
+      "domain": "D4",
+      "name": "失败重试与人工审批",
+      "prereq": [
+        "T09",
+        "T27"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T31",
+      "stage": "S4",
+      "domain": "D4",
+      "name": "多智能体协作",
+      "prereq": [
+        "T28"
+      ],
+      "difficulty": 5,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T32",
+      "stage": "S4",
+      "domain": "D4",
+      "name": "MCP 与工具生态",
+      "prereq": [
+        "T26"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T33",
+      "stage": "S5",
+      "domain": "D5",
+      "name": "离线评测集与 Rubric",
+      "prereq": [
+        "T17"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T34",
+      "stage": "S5",
+      "domain": "D5",
+      "name": "可观测性与链路日志",
+      "prereq": [
+        "T09",
+        "T29"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T35",
+      "stage": "S5",
+      "domain": "D5",
+      "name": "缓存、并发与限流",
+      "prereq": [
+        "T06",
+        "T10"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T36",
+      "stage": "S5",
+      "domain": "D5",
+      "name": "分层模型与成本优化",
+      "prereq": [
+        "T02",
+        "T10"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T37",
+      "stage": "S5",
+      "domain": "D5",
+      "name": "内容合规与数据脱敏",
+      "prereq": [
+        "T08",
+        "T16"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T38",
+      "stage": "S5",
+      "domain": "D5",
+      "name": "灰度、回滚与版本治理",
+      "prereq": [
+        "T17",
+        "T34"
+      ],
+      "difficulty": 5,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T39",
+      "stage": "S6",
+      "domain": "D6",
+      "name": "Transformer 与自注意力",
+      "prereq": [
+        "T02"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "T40",
+      "stage": "S6",
+      "domain": "D6",
+      "name": "预训练 / SFT / 对齐",
+      "prereq": [
+        "T39"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T41",
+      "stage": "S6",
+      "domain": "D6",
+      "name": "LoRA 与参数高效微调",
+      "prereq": [
+        "T40"
+      ],
+      "difficulty": 5,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T42",
+      "stage": "S6",
+      "domain": "D6",
+      "name": "KV Cache 与量化推理",
+      "prereq": [
+        "T39"
+      ],
+      "difficulty": 5,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "T43",
+      "stage": "S6",
+      "domain": "D6",
+      "name": "多模态基础",
+      "prereq": [
+        "T39"
+      ],
+      "difficulty": 4,
+      "spirals": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    }
   ],
   "daily": [
     {
       "date": "2026-12-28",
       "stage": "S1",
-      "quota": { "knowledge": 10, "quiz": 10 },
+      "quota": {
+        "knowledge": 10,
+        "quiz": 10
+      },
       "rule_applied": "R0 基线配额",
       "theme": "工程接入与可控调用 · 首次推送",
       "knowledge": [
-        { "id": "K-20261228-01", "sig": "T01|L1|定义", "topic_id": "T01", "spiral": "L1", "cognitive": "定义", "title": "一次 LLM API 调用由哪些部分组成", "content": "对开发者而言，大模型调用本质是一次带状态的 HTTP 请求：端点地址、鉴权头、模型标识、消息数组、采样参数与超时配置。工程上必须把它当成「请求构造 → 网络调用 → 异常处理 → 结果解析 → 日志记录 → 成本控制」的完整链路，而不是单次问答。多数线上问题出在异常与解析环节，而非模型能力本身。", "keypoint": "调用 = 端点 + 鉴权 + 模型 + 消息 + 参数 + 超时；工程化六段链路", "source": "百度智能云 2026 大模型开发学习路线 · 阶段 1", "difficulty": 1 },
-        { "id": "K-20261228-02", "sig": "T02|L1|定义", "topic_id": "T02", "spiral": "L1", "cognitive": "定义", "title": "Token 是文本与模型之间的桥梁", "content": "输入文本经分词器数字化为 Token，模型以 Token 为单位处理与生成。上下文窗口指一次请求中输入与输出 Token 的总上限；计费通常按输入、输出 Token 分别计价。理解 Token 是做成本估算、上下文截断、长文本切分的前置条件——上下文溢出与费用失控几乎都可追溯到这里。", "keypoint": "Token 是数字化桥梁；上下文窗口含输入+输出；计费按 Token", "source": "waytoagi 大模型学习路径；ima 知识库《大模型应用：从提示工程到AI智能体》", "difficulty": 2 },
-        { "id": "K-20261228-03", "sig": "T03|L1|定义", "topic_id": "T03", "spiral": "L1", "cognitive": "定义", "title": "System / User / Assistant 三种消息角色", "content": "System 设定角色、约束与输出格式，优先级最高且通常不随轮次变化；User 承载本轮任务与输入；Assistant 是模型历史回复，用于维持多轮上下文。把稳定规则放 System、把可变数据放 User，是提示词可维护性的第一原则，也是后续角色隔离与注入防护的基础。", "keypoint": "System 管规则、User 管输入、Assistant 管历史；三者关系与优先级", "source": "黑马程序员提示词工程课程大纲；百度智能云七阶段路线", "difficulty": 1 },
-        { "id": "K-20261228-04", "sig": "T04|L1|定义", "topic_id": "T04", "spiral": "L1", "cognitive": "定义", "title": "temperature 与 top_p 如何改变输出", "content": "temperature 调整概率分布的平滑程度：值越低输出越确定、越保守，越高越发散；top_p（核采样）限定从累计概率达 p 的候选集中采样。两者都作用于解码阶段，不改变模型知识。实践建议：分类、抽取、结构化输出用低温（0–0.3），创意生成用中高温；不要同时大幅调整两个参数，否则难以归因。", "keypoint": "temperature 控分布平滑度，top_p 控候选集；低温适配确定性任务", "source": "百度智能云七阶段路线 · 阶段 5 验收标准", "difficulty": 2 },
-        { "id": "K-20261228-05", "sig": "T05|L1|定义", "topic_id": "T05", "spiral": "L1", "cognitive": "定义", "title": "流式输出 SSE 与首字延迟", "content": "流式输出通过 SSE（Server-Sent Events）逐块返回生成内容，把「等待完整结果」变成「边生成边展示」，显著改善首字延迟与用户感知。工程要点：按 chunk 拼接、处理 [DONE] 结束标记、在中断时保留已生成片段、对解析异常做兜底，且流式与非流式的计费与内容一致性需要单独校验。", "keypoint": "SSE 逐块返回改善首字延迟；需处理结束标记与中断拼接", "source": "百度智能云 2026 大模型开发学习路线 · 阶段 8", "difficulty": 2 },
-        { "id": "K-20261228-06", "sig": "T06|L1|定义", "topic_id": "T06", "spiral": "L1", "cognitive": "定义", "title": "超时、重试与指数退避", "content": "大模型请求天然存在长尾延迟与限流，必须为连接与读取分别设置超时；对可重试错误（429、5xx、网络抖动）采用指数退避加抖动，避免重试风暴；对不可重试错误（401、400 参数错误）立即失败并告警。重试要有次数上限与幂等键，且每次尝试都要落日志，否则无法定位成功率问题。", "keypoint": "区分可重试与不可重试错误；指数退避 + 抖动 + 次数上限 + 日志", "source": "百度智能云 2026 大模型开发学习路线 · 阶段 1 验收标准", "difficulty": 2 },
-        { "id": "K-20261228-07", "sig": "T07|L1|定义", "topic_id": "T07", "spiral": "L1", "cognitive": "定义", "title": "结构化输出必须在程序侧校验", "content": "要求模型输出 JSON 只是第一步，稳定做法是给出明确字段与类型约束、少量示例，并在程序侧做 Schema 校验与容错解析（如去除代码块围栏、修复尾逗号）。分类、信息抽取、语义匹配三类任务几乎都依赖结构化输出。不要相信「模型会自觉返回合法 JSON」——格式漂移是线上最常见故障之一。", "keypoint": "Prompt 约束 + 程序侧 Schema 校验 + 容错解析，三者缺一不可", "source": "黑马程序员提示词工程课程大纲；百度智能云 2026 路线 · 阶段 2", "difficulty": 3 },
-        { "id": "K-20261228-08", "sig": "T08|L1|定义", "topic_id": "T08", "spiral": "L1", "cognitive": "定义", "title": "API Key 必须退出代码仓库", "content": "访问凭据应通过环境变量或密钥管理服务注入，配合配置分离与 .gitignore 规则；日志中不得打印完整 Key，只记录后四位用于排查。轮换凭据时要有可回滚的配置路径。这是「可复现运行 + 凭据不出现在代码中」这条验收标准的最低要求，也是后续做多模型统一接入的前提。", "keypoint": "环境变量 / 密钥服务注入；日志脱敏；配置分离与轮换路径", "source": "百度智能云 2026 大模型开发学习路线 · 阶段 1 实施任务 4", "difficulty": 1 },
-        { "id": "K-20261228-09", "sig": "T09|L1|定义", "topic_id": "T09", "spiral": "L1", "cognitive": "定义", "title": "错误分类决定降级策略", "content": "把失败按「鉴权 / 参数 / 限流 / 服务端 / 网络 / 内容安全 / 解析失败」分类，每类对应不同动作：限流走退避重试或降级到轻量模型，内容安全走固定拒答话术，解析失败走兜底结构并告警。没有分类表时，所有错误都会被粗暴重试，既放大成本又掩盖真实故障。降级兜底是「有失败兜底」验收项的核心。", "keypoint": "先分类再动作；降级模型、固定拒答、兜底结构、告警各归其位", "source": "百度智能云七阶段路线 · 阶段 6 验收标准", "difficulty": 3 },
-        { "id": "K-20261228-10", "sig": "T10|L1|定义", "topic_id": "T10", "spiral": "L1", "cognitive": "定义", "title": "多模型统一接入与选型依据", "content": "当项目同时使用多个模型，用 OpenAI 兼容协议做统一接入可降低 SDK 适配成本，并集中管理密钥、调用日志与费用。选型看四个维度：任务复杂度、上下文长度、单 Token 成本、私有化可行性。经验法则是简单分类/摘要走轻量模型，复杂推理/代码/多轮对话走能力更强的模型，按任务复杂度分层而非一律用最强模型。", "keypoint": "统一协议接入；按复杂度、上下文、成本、私有化四维选型与分层", "source": "百度智能云小白四阶段路线 · 多模型统一接入；ima 知识库 AI Agent 指南", "difficulty": 3 }
+        {
+          "id": "K-20261228-01",
+          "sig": "T01|L1|定义",
+          "topic_id": "T01",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "title": "一次 LLM API 调用由哪些部分组成",
+          "content": "对开发者而言，大模型调用本质是一次带状态的 HTTP 请求：端点地址、鉴权头、模型标识、消息数组、采样参数与超时配置。工程上必须把它当成「请求构造 → 网络调用 → 异常处理 → 结果解析 → 日志记录 → 成本控制」的完整链路，而不是单次问答。多数线上问题出在异常与解析环节，而非模型能力本身。",
+          "keypoint": "调用 = 端点 + 鉴权 + 模型 + 消息 + 参数 + 超时；工程化六段链路",
+          "source": "百度智能云 2026 大模型开发学习路线 · 阶段 1",
+          "difficulty": 1
+        },
+        {
+          "id": "K-20261228-02",
+          "sig": "T02|L1|定义",
+          "topic_id": "T02",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "title": "Token 是文本与模型之间的桥梁",
+          "content": "输入文本经分词器数字化为 Token，模型以 Token 为单位处理与生成。上下文窗口指一次请求中输入与输出 Token 的总上限；计费通常按输入、输出 Token 分别计价。理解 Token 是做成本估算、上下文截断、长文本切分的前置条件——上下文溢出与费用失控几乎都可追溯到这里。",
+          "keypoint": "Token 是数字化桥梁；上下文窗口含输入+输出；计费按 Token",
+          "source": "waytoagi 大模型学习路径；ima 知识库《大模型应用：从提示工程到AI智能体》",
+          "difficulty": 2
+        },
+        {
+          "id": "K-20261228-03",
+          "sig": "T03|L1|定义",
+          "topic_id": "T03",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "title": "System / User / Assistant 三种消息角色",
+          "content": "System 设定角色、约束与输出格式，优先级最高且通常不随轮次变化；User 承载本轮任务与输入；Assistant 是模型历史回复，用于维持多轮上下文。把稳定规则放 System、把可变数据放 User，是提示词可维护性的第一原则，也是后续角色隔离与注入防护的基础。",
+          "keypoint": "System 管规则、User 管输入、Assistant 管历史；三者关系与优先级",
+          "source": "黑马程序员提示词工程课程大纲；百度智能云七阶段路线",
+          "difficulty": 1
+        },
+        {
+          "id": "K-20261228-04",
+          "sig": "T04|L1|定义",
+          "topic_id": "T04",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "title": "temperature 与 top_p 如何改变输出",
+          "content": "temperature 调整概率分布的平滑程度：值越低输出越确定、越保守，越高越发散；top_p（核采样）限定从累计概率达 p 的候选集中采样。两者都作用于解码阶段，不改变模型知识。实践建议：分类、抽取、结构化输出用低温（0–0.3），创意生成用中高温；不要同时大幅调整两个参数，否则难以归因。",
+          "keypoint": "temperature 控分布平滑度，top_p 控候选集；低温适配确定性任务",
+          "source": "百度智能云七阶段路线 · 阶段 5 验收标准",
+          "difficulty": 2
+        },
+        {
+          "id": "K-20261228-05",
+          "sig": "T05|L1|定义",
+          "topic_id": "T05",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "title": "流式输出 SSE 与首字延迟",
+          "content": "流式输出通过 SSE（Server-Sent Events）逐块返回生成内容，把「等待完整结果」变成「边生成边展示」，显著改善首字延迟与用户感知。工程要点：按 chunk 拼接、处理 [DONE] 结束标记、在中断时保留已生成片段、对解析异常做兜底，且流式与非流式的计费与内容一致性需要单独校验。",
+          "keypoint": "SSE 逐块返回改善首字延迟；需处理结束标记与中断拼接",
+          "source": "百度智能云 2026 大模型开发学习路线 · 阶段 8",
+          "difficulty": 2
+        },
+        {
+          "id": "K-20261228-06",
+          "sig": "T06|L1|定义",
+          "topic_id": "T06",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "title": "超时、重试与指数退避",
+          "content": "大模型请求天然存在长尾延迟与限流，必须为连接与读取分别设置超时；对可重试错误（429、5xx、网络抖动）采用指数退避加抖动，避免重试风暴；对不可重试错误（401、400 参数错误）立即失败并告警。重试要有次数上限与幂等键，且每次尝试都要落日志，否则无法定位成功率问题。",
+          "keypoint": "区分可重试与不可重试错误；指数退避 + 抖动 + 次数上限 + 日志",
+          "source": "百度智能云 2026 大模型开发学习路线 · 阶段 1 验收标准",
+          "difficulty": 2
+        },
+        {
+          "id": "K-20261228-07",
+          "sig": "T07|L1|定义",
+          "topic_id": "T07",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "title": "结构化输出必须在程序侧校验",
+          "content": "要求模型输出 JSON 只是第一步，稳定做法是给出明确字段与类型约束、少量示例，并在程序侧做 Schema 校验与容错解析（如去除代码块围栏、修复尾逗号）。分类、信息抽取、语义匹配三类任务几乎都依赖结构化输出。不要相信「模型会自觉返回合法 JSON」——格式漂移是线上最常见故障之一。",
+          "keypoint": "Prompt 约束 + 程序侧 Schema 校验 + 容错解析，三者缺一不可",
+          "source": "黑马程序员提示词工程课程大纲；百度智能云 2026 路线 · 阶段 2",
+          "difficulty": 3
+        },
+        {
+          "id": "K-20261228-08",
+          "sig": "T08|L1|定义",
+          "topic_id": "T08",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "title": "API Key 必须退出代码仓库",
+          "content": "访问凭据应通过环境变量或密钥管理服务注入，配合配置分离与 .gitignore 规则；日志中不得打印完整 Key，只记录后四位用于排查。轮换凭据时要有可回滚的配置路径。这是「可复现运行 + 凭据不出现在代码中」这条验收标准的最低要求，也是后续做多模型统一接入的前提。",
+          "keypoint": "环境变量 / 密钥服务注入；日志脱敏；配置分离与轮换路径",
+          "source": "百度智能云 2026 大模型开发学习路线 · 阶段 1 实施任务 4",
+          "difficulty": 1
+        },
+        {
+          "id": "K-20261228-09",
+          "sig": "T09|L1|定义",
+          "topic_id": "T09",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "title": "错误分类决定降级策略",
+          "content": "把失败按「鉴权 / 参数 / 限流 / 服务端 / 网络 / 内容安全 / 解析失败」分类，每类对应不同动作：限流走退避重试或降级到轻量模型，内容安全走固定拒答话术，解析失败走兜底结构并告警。没有分类表时，所有错误都会被粗暴重试，既放大成本又掩盖真实故障。降级兜底是「有失败兜底」验收项的核心。",
+          "keypoint": "先分类再动作；降级模型、固定拒答、兜底结构、告警各归其位",
+          "source": "百度智能云七阶段路线 · 阶段 6 验收标准",
+          "difficulty": 3
+        },
+        {
+          "id": "K-20261228-10",
+          "sig": "T10|L1|定义",
+          "topic_id": "T10",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "title": "多模型统一接入与选型依据",
+          "content": "当项目同时使用多个模型，用 OpenAI 兼容协议做统一接入可降低 SDK 适配成本，并集中管理密钥、调用日志与费用。选型看四个维度：任务复杂度、上下文长度、单 Token 成本、私有化可行性。经验法则是简单分类/摘要走轻量模型，复杂推理/代码/多轮对话走能力更强的模型，按任务复杂度分层而非一律用最强模型。",
+          "keypoint": "统一协议接入；按复杂度、上下文、成本、私有化四维选型与分层",
+          "source": "百度智能云小白四阶段路线 · 多模型统一接入；ima 知识库 AI Agent 指南",
+          "difficulty": 3
+        }
       ],
       "quiz": [
-        { "id": "Q-20261228-01", "sig": "T01|L1|定义", "topic_id": "T01", "spiral": "L1", "difficulty": 1, "stem": "把一次大模型 API 调用当作完整工程链路时，下列哪一环节最常被忽略却最易引发线上故障？", "options": ["模型参数规模的选择", "结果解析与异常处理", "提示词的措辞润色", "GPU 型号选型"], "answer": 1, "explain": "工程化链路是请求构造→网络调用→异常处理→结果解析→日志→成本控制，线上问题多集中在异常与解析，而非模型能力本身。" },
-        { "id": "Q-20261228-02", "sig": "T02|L1|定义", "topic_id": "T02", "spiral": "L1", "difficulty": 2, "stem": "关于 Token 与上下文窗口，下列表述正确的是？", "options": ["上下文窗口只统计输入 Token，不含输出", "Token 是原始文本与模型可处理数字表示之间的桥梁", "计费只按输出 Token 计算", "上下文溢出只影响速度，不影响费用"], "answer": 1, "explain": "Token 是分词后的数字化表示；上下文窗口含输入与输出总量，且计费通常按输入、输出分别计价。" },
-        { "id": "Q-20261228-03", "sig": "T03|L1|定义", "topic_id": "T03", "spiral": "L1", "cognitive": "定义", "difficulty": 1, "stem": "把「输出必须为 JSON、字段固定」这类稳定规则放在哪里最合理？", "options": ["System 消息", "每一条 User 消息末尾", "Assistant 历史回复里", "请求 URL 参数中"], "answer": 0, "explain": "System 承载角色、约束与输出格式，优先级最高且不随轮次变化；User 放可变输入。" },
-        { "id": "Q-20261228-04", "sig": "T04|L1|定义", "topic_id": "T04", "spiral": "L1", "difficulty": 2, "stem": "需要稳定的分类与信息抽取结果时，采样参数应如何设置？", "options": ["temperature 与 top_p 同时拉到最高", "低 temperature（如 0–0.3），避免同时大幅调整两个参数", "只调高 top_p，不改 temperature", "关闭采样，改用随机种子"], "answer": 1, "explain": "低温使分布更尖锐、输出更确定；同时大幅调整两个参数会导致效果难以归因。" },
-        { "id": "Q-20261228-05", "sig": "T05|L1|定义", "topic_id": "T05", "spiral": "L1", "difficulty": 2, "stem": "采用 SSE 流式输出主要改善的是什么？", "options": ["模型本身的推理准确率", "首字延迟与用户等待感知", "单次请求的 Token 单价", "上下文窗口上限"], "answer": 1, "explain": "流式逐块返回把「等完整结果」变成「边生成边展示」，改善的是首字延迟，不改变模型准确率或计费单价。" },
-        { "id": "Q-20261228-06", "sig": "T06|L1|定义", "topic_id": "T06", "spiral": "L1", "difficulty": 2, "stem": "遇到 HTTP 401 鉴权错误时，正确的处理方式是？", "options": ["加入指数退避后重试三次", "立即失败并告警，不做重试", "降级到轻量模型继续请求", "等待 60 秒后原样重发"], "answer": 1, "explain": "401 属于不可重试的鉴权错误，重试只会掩盖问题；可重试错误主要是 429、5xx 与网络抖动。" },
-        { "id": "Q-20261228-07", "sig": "T07|L1|定义", "topic_id": "T07", "spiral": "L1", "difficulty": 3, "stem": "要保证结构化输出稳定可用，最完整的做法是？", "options": ["只在 Prompt 里写「请返回 JSON」", "Prompt 约束字段类型 + 程序侧 Schema 校验 + 容错解析", "把 temperature 设为 0 即可", "改用流式输出逐块解析字段"], "answer": 1, "explain": "格式漂移是常见故障，必须 Prompt 约束、程序侧校验、容错解析三者配合，仅靠其中一项不足。" },
-        { "id": "Q-20261228-08", "sig": "T08|L1|定义", "topic_id": "T08", "spiral": "L1", "difficulty": 1, "stem": "下列哪条不符合凭据管理的基本要求？", "options": ["通过环境变量或密钥管理服务注入", "日志中只记录 Key 后四位用于排查", "为轮换凭据准备可回滚的配置路径", "把 Key 写进配置文件并提交仓库便于团队共享"], "answer": 3, "explain": "凭据不得进入代码仓库；应环境变量注入、日志脱敏、配置分离并支持轮换回滚。" },
-        { "id": "Q-20261228-09", "sig": "T09|L1|定义", "topic_id": "T09", "spiral": "L1", "difficulty": 3, "stem": "建立错误分类表的主要价值在于？", "options": ["减少模型调用次数", "让不同失败类型对应不同动作，避免无差别重试", "提高 temperature 的稳定性", "统一所有模型的输出格式"], "answer": 1, "explain": "限流走退避或降级、内容安全走固定拒答、解析失败走兜底并告警；无分类时所有错误被粗暴重试，放大成本且掩盖故障。" },
-        { "id": "Q-20261228-10", "sig": "T10|L1|定义", "topic_id": "T10", "spiral": "L1", "difficulty": 3, "stem": "关于多模型选型与分层，下列做法最合理的是？", "options": ["所有任务一律调用能力最强的模型", "简单分类摘要走轻量模型，复杂推理与多轮对话走更强模型", "只按上下文长度选型，忽略成本", "每个任务都单独适配一套厂商 SDK"], "answer": 1, "explain": "选型看任务复杂度、上下文长度、单 Token 成本、私有化可行性；按复杂度分层并使用统一协议接入，可集中管理密钥与日志。" }
+        {
+          "id": "Q-20261228-01",
+          "sig": "T01|L1|定义",
+          "topic_id": "T01",
+          "spiral": "L1",
+          "difficulty": 1,
+          "stem": "把一次大模型 API 调用当作完整工程链路时，下列哪一环节最常被忽略却最易引发线上故障？",
+          "options": [
+            "模型参数规模的选择",
+            "结果解析与异常处理",
+            "提示词的措辞润色",
+            "GPU 型号选型"
+          ],
+          "answer": 1,
+          "explain": "工程化链路是请求构造→网络调用→异常处理→结果解析→日志→成本控制，线上问题多集中在异常与解析，而非模型能力本身。"
+        },
+        {
+          "id": "Q-20261228-02",
+          "sig": "T02|L1|定义",
+          "topic_id": "T02",
+          "spiral": "L1",
+          "difficulty": 2,
+          "stem": "关于 Token 与上下文窗口，下列表述正确的是？",
+          "options": [
+            "上下文窗口只统计输入 Token，不含输出",
+            "Token 是原始文本与模型可处理数字表示之间的桥梁",
+            "计费只按输出 Token 计算",
+            "上下文溢出只影响速度，不影响费用"
+          ],
+          "answer": 1,
+          "explain": "Token 是分词后的数字化表示；上下文窗口含输入与输出总量，且计费通常按输入、输出分别计价。"
+        },
+        {
+          "id": "Q-20261228-03",
+          "sig": "T03|L1|定义",
+          "topic_id": "T03",
+          "spiral": "L1",
+          "cognitive": "定义",
+          "difficulty": 1,
+          "stem": "把「输出必须为 JSON、字段固定」这类稳定规则放在哪里最合理？",
+          "options": [
+            "System 消息",
+            "每一条 User 消息末尾",
+            "Assistant 历史回复里",
+            "请求 URL 参数中"
+          ],
+          "answer": 0,
+          "explain": "System 承载角色、约束与输出格式，优先级最高且不随轮次变化；User 放可变输入。"
+        },
+        {
+          "id": "Q-20261228-04",
+          "sig": "T04|L1|定义",
+          "topic_id": "T04",
+          "spiral": "L1",
+          "difficulty": 2,
+          "stem": "需要稳定的分类与信息抽取结果时，采样参数应如何设置？",
+          "options": [
+            "temperature 与 top_p 同时拉到最高",
+            "低 temperature（如 0–0.3），避免同时大幅调整两个参数",
+            "只调高 top_p，不改 temperature",
+            "关闭采样，改用随机种子"
+          ],
+          "answer": 1,
+          "explain": "低温使分布更尖锐、输出更确定；同时大幅调整两个参数会导致效果难以归因。"
+        },
+        {
+          "id": "Q-20261228-05",
+          "sig": "T05|L1|定义",
+          "topic_id": "T05",
+          "spiral": "L1",
+          "difficulty": 2,
+          "stem": "采用 SSE 流式输出主要改善的是什么？",
+          "options": [
+            "模型本身的推理准确率",
+            "首字延迟与用户等待感知",
+            "单次请求的 Token 单价",
+            "上下文窗口上限"
+          ],
+          "answer": 1,
+          "explain": "流式逐块返回把「等完整结果」变成「边生成边展示」，改善的是首字延迟，不改变模型准确率或计费单价。"
+        },
+        {
+          "id": "Q-20261228-06",
+          "sig": "T06|L1|定义",
+          "topic_id": "T06",
+          "spiral": "L1",
+          "difficulty": 2,
+          "stem": "遇到 HTTP 401 鉴权错误时，正确的处理方式是？",
+          "options": [
+            "加入指数退避后重试三次",
+            "立即失败并告警，不做重试",
+            "降级到轻量模型继续请求",
+            "等待 60 秒后原样重发"
+          ],
+          "answer": 1,
+          "explain": "401 属于不可重试的鉴权错误，重试只会掩盖问题；可重试错误主要是 429、5xx 与网络抖动。"
+        },
+        {
+          "id": "Q-20261228-07",
+          "sig": "T07|L1|定义",
+          "topic_id": "T07",
+          "spiral": "L1",
+          "difficulty": 3,
+          "stem": "要保证结构化输出稳定可用，最完整的做法是？",
+          "options": [
+            "只在 Prompt 里写「请返回 JSON」",
+            "Prompt 约束字段类型 + 程序侧 Schema 校验 + 容错解析",
+            "把 temperature 设为 0 即可",
+            "改用流式输出逐块解析字段"
+          ],
+          "answer": 1,
+          "explain": "格式漂移是常见故障，必须 Prompt 约束、程序侧校验、容错解析三者配合，仅靠其中一项不足。"
+        },
+        {
+          "id": "Q-20261228-08",
+          "sig": "T08|L1|定义",
+          "topic_id": "T08",
+          "spiral": "L1",
+          "difficulty": 1,
+          "stem": "下列哪条不符合凭据管理的基本要求？",
+          "options": [
+            "通过环境变量或密钥管理服务注入",
+            "日志中只记录 Key 后四位用于排查",
+            "为轮换凭据准备可回滚的配置路径",
+            "把 Key 写进配置文件并提交仓库便于团队共享"
+          ],
+          "answer": 3,
+          "explain": "凭据不得进入代码仓库；应环境变量注入、日志脱敏、配置分离并支持轮换回滚。"
+        },
+        {
+          "id": "Q-20261228-09",
+          "sig": "T09|L1|定义",
+          "topic_id": "T09",
+          "spiral": "L1",
+          "difficulty": 3,
+          "stem": "建立错误分类表的主要价值在于？",
+          "options": [
+            "减少模型调用次数",
+            "让不同失败类型对应不同动作，避免无差别重试",
+            "提高 temperature 的稳定性",
+            "统一所有模型的输出格式"
+          ],
+          "answer": 1,
+          "explain": "限流走退避或降级、内容安全走固定拒答、解析失败走兜底并告警；无分类时所有错误被粗暴重试，放大成本且掩盖故障。"
+        },
+        {
+          "id": "Q-20261228-10",
+          "sig": "T10|L1|定义",
+          "topic_id": "T10",
+          "spiral": "L1",
+          "difficulty": 3,
+          "stem": "关于多模型选型与分层，下列做法最合理的是？",
+          "options": [
+            "所有任务一律调用能力最强的模型",
+            "简单分类摘要走轻量模型，复杂推理与多轮对话走更强模型",
+            "只按上下文长度选型，忽略成本",
+            "每个任务都单独适配一套厂商 SDK"
+          ],
+          "answer": 1,
+          "explain": "选型看任务复杂度、上下文长度、单 Token 成本、私有化可行性；按复杂度分层并使用统一协议接入，可集中管理密钥与日志。"
+        }
       ]
     }
   ],
   "pushLog": [
-    { "date": "2026-12-28", "stage": "S1", "knowledge_ids": ["K-20261228-01","K-20261228-02","K-20261228-03","K-20261228-04","K-20261228-05","K-20261228-06","K-20261228-07","K-20261228-08","K-20261228-09","K-20261228-10"], "quiz_ids": ["Q-20261228-01","Q-20261228-02","Q-20261228-03","Q-20261228-04","Q-20261228-05","Q-20261228-06","Q-20261228-07","Q-20261228-08","Q-20261228-09","Q-20261228-10"], "knowledge_count": 10, "quiz_count": 10, "channel": "学习页面归档", "rule": "R0 基线配额" }
+    {
+      "date": "2026-12-28",
+      "stage": "S1",
+      "knowledge_ids": [
+        "K-20261228-01",
+        "K-20261228-02",
+        "K-20261228-03",
+        "K-20261228-04",
+        "K-20261228-05",
+        "K-20261228-06",
+        "K-20261228-07",
+        "K-20261228-08",
+        "K-20261228-09",
+        "K-20261228-10"
+      ],
+      "quiz_ids": [
+        "Q-20261228-01",
+        "Q-20261228-02",
+        "Q-20261228-03",
+        "Q-20261228-04",
+        "Q-20261228-05",
+        "Q-20261228-06",
+        "Q-20261228-07",
+        "Q-20261228-08",
+        "Q-20261228-09",
+        "Q-20261228-10"
+      ],
+      "knowledge_count": 10,
+      "quiz_count": 10,
+      "channel": "学习页面归档",
+      "rule": "R0 基线配额"
+    }
   ],
   "studyRecord": [],
   "changeLog": [
-    { "date": "2026-12-28", "field": "knowledge / quiz", "from": "0 / 0", "to": "10 / 10", "rule": "R0 基线配额（首次推送）", "evidence": "无历史学习记录与已推送内容，采用 base_quota = 10 + 10；去重窗口内无冲突签名", "result": "已生成首日 10 条知识点与 10 道选择题并归档" }
+    {
+      "date": "2026-12-28",
+      "field": "knowledge / quiz",
+      "from": "0 / 0",
+      "to": "10 / 10",
+      "rule": "R0 基线配额（首次推送）",
+      "evidence": "无历史学习记录与已推送内容，采用 base_quota = 10 + 10；去重窗口内无冲突签名",
+      "result": "已生成首日 10 条知识点与 10 道选择题并归档"
+    }
   ]
 }

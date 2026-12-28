@@ -34,9 +34,16 @@ import build  # noqa: E402  复用 validate / render
 
 
 def save_state(state):
-    STATE.write_text(
-        json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    """仅在内容发生变化时写盘，避免产生无意义的提交。"""
+    new = json.dumps(state, ensure_ascii=False, indent=2) + "\n"
+    try:
+        old = STATE.read_text(encoding="utf-8")
+        if json.loads(old) == state and old.strip() == new.strip():
+            return False
+    except (OSError, ValueError):
+        pass
+    STATE.write_text(new, encoding="utf-8")
+    return True
 
 
 def inbox_files():
@@ -116,6 +123,19 @@ def archive(files, dry_run=False):
         shutil.move(str(f), str(ARCHIVE / f"{stamp}__{f.name}"))
 
 
+def index_needs_render(state):
+    """页面内嵌数据是否与 state.json 一致；构建时间戳变化不算内容变化。"""
+    import re
+    try:
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        m = re.search(
+            r'<script id="APP_DATA" type="application/json">(.*?)</script>', html, re.S
+        )
+        return m is None or json.loads(m.group(1)) != state
+    except (OSError, ValueError):
+        return True
+
+
 def git(*args, check=False, capture=False):
     p = subprocess.run(
         ["git", *args], cwd=str(ROOT), text=True,
@@ -182,10 +202,14 @@ def main():
         print("2) [dry-run] 跳过写盘、渲染、提交与推送")
         return 0
 
-    print("2) 写入 state.json 并渲染 index.html")
-    save_state(state)
-    size = build.render(state)
-    print(f"   渲染完成 index.html {size:,} 字符")
+    print("2) 检查 state.json 与 index.html")
+    changed = save_state(state)
+    need_render = changed or index_needs_render(state)
+    if need_render:
+        size = build.render(state)
+        print(f"   已写入 state.json 并渲染 index.html {size:,} 字符")
+    else:
+        print("   内容未变化，跳过写盘与渲染")
     archive(done)
 
     msg = args.message or f"sync: 合并学习记录并更新学习台（{datetime.now():%Y-%m-%d %H:%M}）（来自 WorkBuddy）"
