@@ -217,7 +217,8 @@ const spiralName = {L1:'L1 识别',L2:'L2 原理',L3:'L3 应用',L4:'L4 综合'}
 const spiralCls = {L1:'l1',L2:'l2',L3:'l3',L4:'l4'};
 
 const TABS=[['overview','概览'],['stages','阶段目标'],['topics','主题顺序'],['daily','每日学习内容'],['quiz','选择题练习'],['record','学习记录'],['push','已推送清单'],['change','变更日志'],['rules','调整依据']];
-let cur='overview', answers=JSON.parse(localStorage.getItem('ai_quiz_answers')||'{}'), submitted=JSON.parse(localStorage.getItem('ai_quiz_submitted')||'{}');
+let cur='overview', answers=JSON.parse(localStorage.getItem('ai_quiz_answers')||'{}'), submitted=JSON.parse(localStorage.getItem('ai_quiz_submitted')||'{}'), svcOnline=false;
+const SYNC_URL='http://127.0.0.1:8765';
 
 function switchTab(k){cur=k;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='sec-'+k));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.k===k));window.scrollTo({top:0,behavior:'smooth'})}
 function initNav(){$('nav').innerHTML=TABS.map(([k,n])=>`<button class="tab ${k===cur?'on':''}" data-k="${k}" onclick="switchTab('${k}')">${n}</button>`).join('')}
@@ -288,13 +289,16 @@ function renderSubmitBar(){
   const qs=day.quiz,done=qs.filter(q=>answers[q.id]!=null).length,st=submitted[day.date];
   const warn=done<qs.length?`<div class="warnline">仍有 ${qs.length-done} 题未作答，提交后将按已答 ${done} 题归档（记录中标注 partial=true）。</div>`:'';
   const doneLine=st?`<div style="margin-top:6px;color:var(--ok)">已于 ${esc(st.at)} 提交，重复导出会覆盖同名文件。</div>`:'';
-  $('submitBar').innerHTML=`<div class="st"><b>今日练习进度：${done} / ${qs.length} 题</b><br>点击提交后自动汇总成绩并导出学习记录 JSON，供次日 10:15 自动任务合并进学习记录并判断配额调整。${warn}${doneLine}</div><button class="btn-submit" onclick="submitAndExport()">${st?'重新导出今日记录':'提交并导出今日记录'}</button>`;
+  const svc=svcOnline?'<div style="margin-top:6px;color:var(--ok)">本地同步服务已连接：提交后自动触发 sync.py 流程</div>':'<div style="margin-top:6px;color:var(--warn)">本地同步服务未启动：在项目目录运行 python3 server.py 可启用自动同步；未启动时仍会导出 JSON</div>';
+  $('submitBar').innerHTML=`<div class="st"><b>今日练习进度：${done} / ${qs.length} 题</b><br>点击提交后自动汇总成绩、导出学习记录 JSON，并尝试触发本地同步流程。${warn}${doneLine}${svc}</div><button class="btn-submit" onclick="submitAndExport()">${st?'重新导出今日记录':'提交并导出今日记录'}</button>`;
 }
 function renderReceipt(){
   const day=activeDay(),st=day?submitted[day.date]:null,r=$('receipt');
   if(!st){r.className='receipt';r.innerHTML='';return}
   r.className='receipt show';
-  r.innerHTML=`<b>提交成功 · 今日学习记录已自动导出</b><br>日期 ${esc(day.date)} · 已答 ${st.answered} 题 · 正确 ${st.correct} 题 · 正确率 ${(st.accuracy*100).toFixed(0)}%${st.partial?' · 部分作答':''}<br>导出文件 <span style="font-family:monospace">${esc(st.file)}</span>（浏览器下载目录）<br>下一步：把该文件移入 <span style="font-family:monospace">ai-learning-workbuddy/data/inbox/</span>，次日 10:15 自动任务会合并进学习记录，并据此判断是否触发 R1 薄弱降载或 R3 进阶加量。`;
+  const sy=st.sync, syncLine=sy?`<div style="margin-top:6px;color:${sy.status==='ok'?'var(--ok)':sy.status==='warn'?'var(--warn)':'var(--ink3)'}">${esc(sy.text)}</div>`:'';
+  const next=sy&&sy.status==='ok'?'':`<br>下一步：把该文件移入 <span style="font-family:monospace">ai-learning-workbuddy/data/inbox/</span>，次日 10:15 自动任务会合并进学习记录，并据此判断是否触发 R1 薄弱降载或 R3 进阶加量。`;
+  r.innerHTML=`<b>提交成功 · 今日学习记录已自动导出</b><br>日期 ${esc(day.date)} · 已答 ${st.answered} 题 · 正确 ${st.correct} 题 · 正确率 ${(st.accuracy*100).toFixed(0)}%${st.partial?' · 部分作答':''}<br>导出文件 <span style="font-family:monospace">${esc(st.file)}</span>（浏览器下载目录）${syncLine}${next}`;
 }
 function goSubmit(){switchTab('quiz');setTimeout(()=>{const b=$('submitBar');if(b)b.scrollIntoView({behavior:'smooth',block:'center'})},160)}
 function submitAndExport(){
@@ -306,10 +310,25 @@ function submitAndExport(){
   const file=`study-record-${day.date}.json`;
   const b=new Blob([JSON.stringify(out,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
   a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);
-  submitted[day.date]={at:new Date().toLocaleString('zh-CN',{hour12:false}),answered:det.length,correct:correct,accuracy:acc,partial:out.partial,file:file};
+  submitted[day.date]={at:new Date().toLocaleString('zh-CN',{hour12:false}),answered:det.length,correct:correct,accuracy:acc,partial:out.partial,file:file,sync:{status:'running',text:'正在触发本地同步流程（合并 → 渲染 → 提交 → 推送）…'}};
   localStorage.setItem('ai_quiz_submitted',JSON.stringify(submitted));
-  renderSubmitBar();renderReceipt();
+  renderSubmitBar();renderReceipt();syncViaService(out,day.date);
   setTimeout(()=>{const r=$('receipt');if(r&&r.classList.contains('show'))r.scrollIntoView({behavior:'smooth',block:'center'})},150);
+}
+function checkSyncService(){
+  fetch(SYNC_URL+'/health',{method:'GET'}).then(r=>r.json()).then(x=>{svcOnline=!!x.ok;renderSubmitBar()}).catch(()=>{svcOnline=false;renderSubmitBar()});
+}
+function syncViaService(out,date){
+  fetch(SYNC_URL+'/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(out)})
+    .then(r=>r.json()).then(x=>{
+      if(!x.ok)throw new Error(x.error||'服务返回异常');
+      let status='warn',text='本地同步已执行，但推送未成功：'+((x.output||'').split('\n').pop()||'请检查推送凭据')+'。改动已在本地提交，可稍后运行 python3 sync.py 重试。';
+      if(x.sync_code===0){status='ok';text='✓ 本地同步流程已完成：记录已写入 data/inbox/，页面已重渲染并推送至 GitHub（来自 WorkBuddy）'}
+      else if(x.sync_code!==2){status='warn';text='本地同步流程未完全成功（退出码 '+x.sync_code+'）：'+((x.output||'').split('\n').slice(-2).join(' · ')||'请查看服务终端输出')}
+      if(submitted[date]){submitted[date].sync={status,text};localStorage.setItem('ai_quiz_submitted',JSON.stringify(submitted));renderReceipt()}
+    }).catch(()=>{
+      if(submitted[date]){submitted[date].sync={status:'offline',text:'未检测到本地同步服务：在项目目录运行 python3 server.py 后再提交即可自动触发 sync.py；本次已照常导出 JSON。'};localStorage.setItem('ai_quiz_submitted',JSON.stringify(submitted));renderReceipt()}
+    });
 }
 function resetQuiz(){
   const day=activeDay();
@@ -360,7 +379,7 @@ function renderCharts(){
   $('overviewCards').innerHTML=`<div class="card"><div class="name">编排骨架</div><div class="goal">方案 ${esc(D.meta.plan)}：知识图谱 + 先修依赖 + 掌握度画像，由确定性规则计算每日复习队列与新知配额，再生成讲解与题目。阶段仍保留线性顺序作为参照，实际取点按「先修齐备 + 遗忘风险 + 薄弱度」动态排序。</div></div><div class="card"><div class="name">每日执行口径</div><div class="goal">${esc(D.meta.schedule)} 触发：默认 ${D.meta.base_quota.knowledge} 条知识点 + ${D.meta.base_quota.quiz} 道选择题，允许在 ${D.meta.quota_range.knowledge.join('–')} / ${D.meta.quota_range.quiz.join('–')} 内浮动；复习题占比 ${(D.meta.review_ratio[0]*100).toFixed(0)}%–${(D.meta.review_ratio[1]*100).toFixed(0)}%，目标保留率 ${(D.meta.target_retention*100).toFixed(0)}%。生成后汇总归档到本页面的「每日学习内容」「选择题练习」「已推送清单」。</div></div>`;
   $('overviewNote').innerHTML=`<b>当前状态：</b>已归档 ${D.daily.length} 天内容，覆盖 ${coveredTopics().size} / ${D.topics.length} 个主题，累计 ${allK().length} 条知识点、${allQ().length} 道选择题。阶段 ${esc(D.stages.find(s=>s.status==='进行中')?.id||'S1')} 进行中。下次推送将排除本页「已推送内容清单」中的全部签名，并参考「学习记录」调整配额。`;
 }
-initNav();initHeader();renderMetrics();renderStages();renderTopics();initDates();renderDaily();renderQuiz();renderRecords();renderPushLog();renderChangeLog();renderRules();renderCharts();
+initNav();initHeader();renderMetrics();renderStages();renderTopics();initDates();renderDaily();renderQuiz();renderRecords();renderPushLog();renderChangeLog();renderRules();renderCharts();checkSyncService();
 </script>
 </body>
 </html>

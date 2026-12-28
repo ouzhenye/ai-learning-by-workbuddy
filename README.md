@@ -23,6 +23,7 @@ ai-learning-workbuddy/
 ├── template.html       # 页面模板与全部交互逻辑
 ├── build.py            # 幂等渲染器 + 数据校验（依赖环 / 稳定 ID / 清单计数）
 ├── sync.py             # 一键同步：合并 inbox → 渲染 → commit → push
+├── server.py           # 本地同步服务：接收页面提交并触发 sync.py
 ├── data/
 │   ├── state.json      # 唯一数据源：路线、每日内容、学习记录、已推送清单、变更日志
 │   ├── inbox/          # 放入导出的 study-record-*.json，次日自动任务合并
@@ -53,6 +54,24 @@ GITHUB_TOKEN=github_pat_xxx python3 sync.py   # 用临时 PAT 推送（仅本次
 - 无变更时自动跳过 commit，重复运行安全（幂等）。
 - 推送凭据优先读取环境变量 `GITHUB_TOKEN`，否则使用本机 git 凭据（SSH key / 钥匙串）。
 - 每天 10:15 自动任务新增的知识点会直接写入 `state.json`；之后执行一次 `python3 sync.py`（或 `git push`）即可把当日新内容同步上线。
+
+## 从页面【提交】直接触发同步（server.py）
+
+浏览器不能直接执行本地命令，因此用一个只监听 `127.0.0.1` 的轻量服务作为桥梁：
+
+```bash
+python3 server.py                                  # 默认端口 8765，保持终端开着
+GITHUB_TOKEN=github_pat_xxx python3 server.py      # 让本次服务进程具备推送能力（env 不落盘）
+WB_SYNC_PORT=9000 python3 server.py                # 自定义端口（页面端口相应调整 SYNC_URL）
+```
+
+服务启动后，页面【提交】按钮会自动：
+1. 下载 `study-record-YYYY-MM-DD.json`（原有行为保留）；
+2. 把同一份记录 POST 给 `http://127.0.0.1:8765/api/submit`；
+3. 服务将记录写入 `data/inbox/`，并调用 `sync.py` 完成合并 → 渲染 → 提交 → 推送；
+4. 页面回执显示同步结果（成功 / 本地已提交但推送失败 / 服务未启动）。
+
+约束：服务只绑定本机、不接收或存储任何凭据；推送能力由服务进程的环境变量或本机 git 凭据提供。服务未启动时页面仍照常导出 JSON，不阻断答题流程。
 
 ## 页面模块
 
