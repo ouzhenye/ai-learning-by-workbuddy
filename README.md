@@ -1,4 +1,4 @@
-# AI 进阶学习台（ai-learning-workbuddy）
+# AI 进阶学习台（ai-learning-by-workbuddy）
 
 > **来自 WorkBuddy** · Generated with [WorkBuddy](https://www.workbuddy.cn)
 >
@@ -18,7 +18,7 @@
 ## 目录结构
 
 ```
-ai-learning-workbuddy/
+ai-learning-by-workbuddy/
 ├── index.html          # 渲染产物（勿手改），由 build.py 生成
 ├── template.html       # 页面模板与全部交互逻辑
 ├── build.py            # 幂等渲染器 + 数据校验（依赖环 / 稳定 ID / 清单计数）

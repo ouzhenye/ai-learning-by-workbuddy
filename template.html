@@ -297,7 +297,7 @@ function renderReceipt(){
   if(!st){r.className='receipt';r.innerHTML='';return}
   r.className='receipt show';
   const sy=st.sync, syncLine=sy?`<div style="margin-top:6px;color:${sy.status==='ok'?'var(--ok)':sy.status==='warn'?'var(--warn)':'var(--ink3)'}">${esc(sy.text)}</div>`:'';
-  const next=sy&&sy.status==='ok'?'':`<br>下一步：把该文件移入 <span style="font-family:monospace">ai-learning-workbuddy/data/inbox/</span>，次日 10:15 自动任务会合并进学习记录，并据此判断是否触发 R1 薄弱降载或 R3 进阶加量。`;
+  const next=sy&&sy.status==='ok'?'':`<br>下一步：把该文件移入 <span style="font-family:monospace">ai-learning-by-workbuddy/data/inbox/</span>，次日 10:15 自动任务会合并进学习记录，并据此判断是否触发 R1 薄弱降载或 R3 进阶加量。`;
   r.innerHTML=`<b>提交成功 · 今日学习记录已自动导出</b><br>日期 ${esc(day.date)} · 已答 ${st.answered} 题 · 正确 ${st.correct} 题 · 正确率 ${(st.accuracy*100).toFixed(0)}%${st.partial?' · 部分作答':''}<br>导出文件 <span style="font-family:monospace">${esc(st.file)}</span>（浏览器下载目录）${syncLine}${next}`;
 }
 function goSubmit(){switchTab('quiz');setTimeout(()=>{const b=$('submitBar');if(b)b.scrollIntoView({behavior:'smooth',block:'center'})},160)}
@@ -306,7 +306,7 @@ function submitAndExport(){
   const qs=day.quiz;
   const det=qs.filter(q=>answers[q.id]!=null).map(q=>({id:q.id,topic_id:q.topic_id,spiral:q.spiral,chosen:answers[q.id],answer:q.answer,correct:answers[q.id]===q.answer}));
   const correct=det.filter(x=>x.correct).length,acc=det.length?+(correct/det.length).toFixed(3):0;
-  const out={date:day.date,submitted_at:new Date().toISOString(),quiz_total:qs.length,answered:det.length,correct:correct,accuracy:acc,partial:det.length<qs.length,details:det,export_note:'请将本文件放入 ai-learning-workbuddy/data/inbox/ 供次日 10:15 自动任务合并'};
+  const out={date:day.date,submitted_at:new Date().toISOString(),quiz_total:qs.length,answered:det.length,correct:correct,accuracy:acc,partial:det.length<qs.length,details:det,export_note:'请将本文件放入 ai-learning-by-workbuddy/data/inbox/ 供次日 10:15 自动任务合并'};
   const file=`study-record-${day.date}.json`;
   const b=new Blob([JSON.stringify(out,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
   a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);
