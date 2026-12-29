@@ -1410,6 +1410,300 @@ footer{text-align:center;font-size:11.5px;color:var(--ink3);padding:14px}
           "explain": "选型看任务复杂度、上下文长度、单 Token 成本、私有化可行性；按复杂度分层并使用统一协议接入，可集中管理密钥与日志。"
         }
       ]
+    },
+    {
+      "date": "2026-12-29",
+      "stage": "S1",
+      "quota": {
+        "knowledge": 10,
+        "quiz": 10
+      },
+      "rule_applied": "R0 基线配额",
+      "theme": "工程接入与可控调用 · L2 原理进阶与首轮复习巩固",
+      "knowledge": [
+        {
+          "id": "K-20261229-01",
+          "sig": "T07|L2|原理",
+          "topic_id": "T07",
+          "spiral": "L2",
+          "cognitive": "原理",
+          "title": "为什么模型会输出「不合法的 JSON」",
+          "content": "自回归解码逐 Token 按概率采样，JSON 的括号配对、引号闭合只是训练中学到的统计规律，并非解码器硬约束，温度稍高即出现围栏、尾逗号等格式漂移。约束分三层：Prompt 里的字段说明是软引导；JSON Mode 与约束解码用掩码限制每步可选 Token，是硬保证但需模型支持；程序侧 Schema 校验与容错解析是最后防线，三者叠加使用才稳。",
+          "keypoint": "逐 Token 采样不保证语法；Prompt 软引导 → 约束解码硬保证 → 程序侧校验兜底",
+          "source": "ima 知识库《大模型应用：从提示工程到AI智能体》PDF",
+          "difficulty": 3
+        },
+        {
+          "id": "K-20261229-02",
+          "sig": "T09|L2|原理",
+          "topic_id": "T09",
+          "spiral": "L2",
+          "cognitive": "原理",
+          "title": "错误分类背后的语义分层与降级预算",
+          "content": "错误码不是一堆数字，而是「谁的责任、能否重试、代价多大」的分层信号：401 与 403 属凭据权限，重试无意义；400 属请求构造，需本地修复；429 与 5xx 属容量与瞬时故障，才进入退避重试。降级还受总延迟预算约束，重试与降级叠加耗时，若无重试预算，用户侧超时会先于兜底结果到达。分类表须同时给出动作与预算上限，并逐次落日志以便归因。",
+          "keypoint": "按责任与可重试性分层；降级动作需配套重试预算与全链路日志",
+          "source": "百度智能云：AI 大模型学习路线图 2026 版（七阶段 + 验收标准）",
+          "difficulty": 3
+        },
+        {
+          "id": "K-20261229-03",
+          "sig": "T10|L2|原理",
+          "topic_id": "T10",
+          "spiral": "L2",
+          "cognitive": "原理",
+          "title": "统一接入协议为何能降低多模型适配成本",
+          "content": "OpenAI 兼容协议把厂商差异收敛为同一组请求与响应字段，工程上用适配器模式在网关层做字段映射，业务代码只依赖一套接口，密钥与日志随之集中。但协议兼容不等于能力等价：工具调用、JSON Mode、流式帧格式、上下文上限与计费口径仍可能不同，需在适配层声明能力矩阵。选型本质是在能力、延迟与单 Token 成本三维上做路由，并准备 fallback 模型。",
+          "keypoint": "协议兼容 + 适配器收敛差异；能力矩阵声明差异；三维路由与 fallback",
+          "source": "ima 知识库《AI Agent 工程师技术栈与能力培养指南》",
+          "difficulty": 3
+        },
+        {
+          "id": "K-20261229-04",
+          "sig": "T02|L2|原理",
+          "topic_id": "T02",
+          "spiral": "L2",
+          "cognitive": "原理",
+          "title": "分词器、上下文窗口与计费口径的机制",
+          "content": "文本经 BPE 类分词器映射为整数 Token，中文通常比英文消耗更多 Token，成本估算必须实测。上下文窗口上限来自位置编码外推能力与 KV Cache 显存的共同约束，输入与输出共享额度。计费把两者分列，是因为计算特征不同：输入可并行 prefill，输出需逐 Token 串行 decode 并读写 KV Cache，单位成本更高。",
+          "keypoint": "BPE 分词；窗口受位置编码与 KV Cache 约束；prefill 并行 / decode 串行导致计价分离",
+          "source": "ima 知识库《大模型应用：从提示工程到AI智能体》PDF",
+          "difficulty": 2
+        },
+        {
+          "id": "K-20261229-05",
+          "sig": "T04|L2|原理",
+          "topic_id": "T04",
+          "spiral": "L2",
+          "cognitive": "原理",
+          "title": "温度缩放与核采样如何改写概率分布",
+          "content": "模型每步输出 logits 经 softmax 得词表概率。temperature 在 softmax 前对 logits 做除法缩放：小于 1 使分布更尖锐、熵更低，大于 1 使长尾词获得机会；top_p 从概率降序累加到 p 处截断候选集，动态剔除长尾。二者只作用于解码阶段，不改变模型权重与知识。低温度只提高确定性，跨请求可复现还需固定种子。",
+          "keypoint": "temperature 缩放 logits 改分布熵；top_p 动态截断长尾；不改知识、不保证可复现",
+          "source": "百度智能云：2026 年 AI 大模型开发学习路线（十阶段项目驱动）",
+          "difficulty": 2
+        },
+        {
+          "id": "K-20261229-06",
+          "sig": "T05|L2|原理",
+          "topic_id": "T05",
+          "spiral": "L2",
+          "cognitive": "原理",
+          "title": "自回归生成与 SSE 帧结构",
+          "content": "解码逐 Token 串行进行，允许「生成一部分就返回一部分」，这是流式输出的物理基础。SSE 复用 HTTP 长连接，以 data 帧推送增量片段，最终以 [DONE] 结束。工程含义：首字延迟（TTFT）与逐 Token 间隔（TPOT）成为独立指标；客户端须拼接 chunk 并处理中断；SSE 无内建重放，断线后片段只在客户端内存，需业务层决定重发。",
+          "keypoint": "逐 Token 解码 → 可流式；data 帧 + [DONE]；TTFT/TPOT 分离、无内建重放",
+          "source": "百度智能云：2026 年 AI 大模型开发学习路线（十阶段项目驱动）",
+          "difficulty": 2
+        },
+        {
+          "id": "K-20261229-07",
+          "sig": "T06|L2|原理",
+          "topic_id": "T06",
+          "spiral": "L2",
+          "cognitive": "原理",
+          "title": "指数退避与抖动为何能避免重试风暴",
+          "content": "若大量客户端同时被限流并以固定间隔重试，请求会周期性同步叠加，形成重试风暴，把瞬时故障放大为持续故障。指数退避让第 n 次等待约为 base 乘 2 的 n 次方，再叠加随机抖动打散相位，使重试在时间上均匀化。还要区分连接超时与读取超时：前者针对建连失败，后者针对生成长尾，不能共用阈值。重试需次数上限、总预算与幂等键，否则既拖长尾延迟，又可能重复计费。",
+          "keypoint": "退避 + 抖动打散重试相位；连接/读取超时分离；次数上限 + 总预算 + 幂等键",
+          "source": "百度智能云：2026 年 AI 大模型开发学习路线（十阶段项目驱动）",
+          "difficulty": 2
+        },
+        {
+          "id": "K-20261229-08",
+          "sig": "T01|L2|原理",
+          "topic_id": "T01",
+          "spiral": "L2",
+          "cognitive": "原理",
+          "title": "无状态 HTTP 如何承载有状态对话",
+          "content": "云端推理服务通常不保存会话状态，每次请求都是独立 HTTP 调用；所谓「多轮上下文」是客户端把历史消息数组完整重发，由模型在当次前向计算中重新编码。这解释了两个现象：输入 Token 随轮次近似线性累积、累计费用随之增长；任一历史消息被截断或改写，后续回复语义都会变化。请求头中的鉴权与 model 字段由网关用于路由与配额核算，与消息体共同决定调用行为。",
+          "keypoint": "服务端无状态；客户端重发全量消息数组；轮次累积推高 Token 与费用",
+          "source": "ima 知识库《AI智能体技术入门与工程实践指南》",
+          "difficulty": 1
+        },
+        {
+          "id": "K-20261229-09",
+          "sig": "T03|L2|原理",
+          "topic_id": "T03",
+          "spiral": "L2",
+          "cognitive": "原理",
+          "title": "消息角色的优先级从何而来",
+          "content": "角色并非模型内建的硬权限位，而是对话模板把 role 编码成特殊标记与分隔串，再拼接为单一 Token 序列；模型在指令微调与对齐阶段学会对 System 位置的指令赋予更高权重。因此「优先级最高」是统计倾向，而非不可违反的隔离边界，恶意 User 内容仍能诱导角色混淆。工程上应把角色隔离视为需额外防护的假设，聊天模板须与训练格式一致。",
+          "keypoint": "role 由 chat template 编码为特殊标记；System 优先级来自对齐训练而非硬隔离",
+          "source": "ima 知识库《AI智能体技术入门与工程实践指南》",
+          "difficulty": 1
+        },
+        {
+          "id": "K-20261229-10",
+          "sig": "T08|L2|原理",
+          "topic_id": "T08",
+          "spiral": "L2",
+          "cognitive": "原理",
+          "title": "凭据泄露为何难以靠「删文件」补救",
+          "content": "把 Key 提交进 Git 后，即使后续删除，它仍留在全部历史提交、远端副本与克隆中，只能靠轮换使旧凭据失效，而不能靠删除掩盖。正确机制是「注入」而非「存放」：环境变量或密钥服务在进程启动时注入，代码与镜像只保留占位符；配合最小权限 scoped token、双密钥灰度轮换，以及日志脱敏只留后四位。轮换要有可回滚路径，因为新旧凭据在传播期必须允许短暂并存。",
+          "keypoint": "Git 历史不可撤销 → 只能轮换；启动期注入 + 最小权限 + 脱敏 + 双密钥灰度",
+          "source": "百度智能云：AI 大模型学习路线图 2026 版（七阶段 + 验收标准）",
+          "difficulty": 1
+        }
+      ],
+      "quiz": [
+        {
+          "id": "Q-20261229-01",
+          "sig": "T07|L2|原理",
+          "topic_id": "T07",
+          "spiral": "L2",
+          "difficulty": 3,
+          "stem": "模型返回了带 Markdown 围栏的 JSON。从解码机制看，最根本的原因是？",
+          "options": [
+            "服务端 JSON 校验被关闭",
+            "temperature 被设为 0 后反而更易出错",
+            "自回归逐 Token 采样只受概率驱动，JSON 语法不是解码硬约束",
+            "上下文窗口不足导致字段被截断"
+          ],
+          "answer": 2,
+          "explain": "逐 Token 解码按概率采样，括号配对与引号闭合只是训练中学到的统计规律，并非硬约束，因此会出现围栏、尾逗号等格式漂移；需约束解码与程序侧 Schema 校验兜底。"
+        },
+        {
+          "id": "Q-20261229-02",
+          "sig": "T09|L2|原理",
+          "topic_id": "T09",
+          "spiral": "L2",
+          "difficulty": 3,
+          "stem": "为降级链路设计重试策略时，最容易被忽略却直接决定兜底是否生效的是？",
+          "options": [
+            "重试与降级叠加后的总延迟预算",
+            "是否把 401 也纳入重试",
+            "提示词中是否声明了降级模型",
+            "日志是否使用 JSON 格式"
+          ],
+          "answer": 0,
+          "explain": "重试与降级会叠加耗时，若不设总延迟与重试预算，用户侧超时会先于兜底结果到达；分类表须同时给出动作与预算上限，401 属不可重试错误。"
+        },
+        {
+          "id": "Q-20261229-03",
+          "sig": "T10|L2|原理",
+          "topic_id": "T10",
+          "spiral": "L2",
+          "difficulty": 3,
+          "stem": "采用 OpenAI 兼容协议统一接入多个模型后，下列哪项仍必须在适配层单独处理？",
+          "options": [
+            "请求是否使用 HTTPS",
+            "业务代码是否需要鉴权",
+            "是否需要记录调用日志",
+            "各模型在工具调用、JSON Mode、上下文上限与计费口径上的能力差异"
+          ],
+          "answer": 3,
+          "explain": "协议兼容收敛的是请求与响应字段，不等于能力等价；需在适配层声明能力矩阵，并在能力、延迟、成本三维上做路由与 fallback。"
+        },
+        {
+          "id": "Q-20261229-04",
+          "sig": "T02|L2|原理",
+          "topic_id": "T02",
+          "spiral": "L2",
+          "difficulty": 2,
+          "stem": "输入与输出 Token 通常分别计价，其主要机制性原因是？",
+          "options": [
+            "输出 Token 的字符长度更长",
+            "输入可并行 prefill，输出需逐 Token 串行 decode 并读写 KV Cache",
+            "输出 Token 经过额外的安全审核",
+            "输入 Token 不计入上下文窗口"
+          ],
+          "answer": 1,
+          "explain": "prefill 阶段可并行处理输入，decode 阶段逐 Token 串行生成并持续读写 KV Cache，计算特征不同导致单位成本差异；输入同样占用上下文窗口。"
+        },
+        {
+          "id": "Q-20261229-05",
+          "sig": "T04|L2|原理",
+          "topic_id": "T04",
+          "spiral": "L2",
+          "difficulty": 2,
+          "stem": "关于 temperature 与 top_p 的作用层次，下列表述正确的是？",
+          "options": [
+            "它们会修改模型权重以适配任务",
+            "top_p 决定输出的最大 Token 数",
+            "temperature 缩放 logits 改变分布熵，top_p 按累计概率截断候选集，二者均只作用于解码阶段",
+            "设为 0 即可保证跨请求完全可复现"
+          ],
+          "answer": 2,
+          "explain": "temperature 在 softmax 前缩放 logits，top_p 动态剔除长尾候选；都只影响解码，不改变模型知识与权重。低温仅提高确定性，跨请求可复现还需固定种子与服务端支持。"
+        },
+        {
+          "id": "Q-20261229-06",
+          "sig": "T05|L2|原理",
+          "topic_id": "T05",
+          "spiral": "L2",
+          "difficulty": 2,
+          "stem": "SSE 流式连接中断后，已生成片段通常无法从服务端恢复，原因是？",
+          "options": [
+            "SSE 无内建重放机制，且解码逐 Token 生成的中间状态不落盘",
+            "服务端把片段写入了只读日志",
+            "[DONE] 标记会清空客户端缓存",
+            "流式请求默认禁用鉴权"
+          ],
+          "answer": 0,
+          "explain": "SSE 以 data 帧推送增量、以 [DONE] 结束，无内建重放；断线后已生成片段只存在于客户端内存，需业务层决定保留或重发，并单独观测 TTFT 与 TPOT。"
+        },
+        {
+          "id": "Q-20261229-07",
+          "sig": "T06|L2|原理",
+          "topic_id": "T06",
+          "spiral": "L2",
+          "difficulty": 2,
+          "stem": "指数退避之外还要叠加随机抖动，主要解决什么问题？",
+          "options": [
+            "降低单次请求的 Token 消耗",
+            "让连接超时与读取超时共用一个阈值",
+            "替代幂等键的作用",
+            "打散大量客户端同步重试的相位，避免重试风暴"
+          ],
+          "answer": 3,
+          "explain": "固定间隔重试会让被限流的客户端周期性同步叠加，放大故障；抖动打散相位使重试在时间上均匀化。幂等键与超时预算仍是独立必需项。"
+        },
+        {
+          "id": "Q-20261229-08",
+          "sig": "T01|L1|辨析",
+          "topic_id": "T01",
+          "spiral": "L1",
+          "difficulty": 1,
+          "stem": "【复习】把一次调用视为完整工程链路时，「异常处理 + 结果解析」为何被反复强调？",
+          "options": [
+            "因为模型参数规模难以选择",
+            "因为线上问题多集中在异常与解析环节，而非模型能力本身",
+            "因为 GPU 型号决定输出质量",
+            "因为提示词必须逐轮润色"
+          ],
+          "answer": 1,
+          "explain": "本题为 L1 层复习巩固，对应 12-28 已推送的「一次 LLM API 调用由哪些部分组成」：六段链路中线上故障多出在异常与解析。"
+        },
+        {
+          "id": "Q-20261229-09",
+          "sig": "T03|L1|辨析",
+          "topic_id": "T03",
+          "spiral": "L1",
+          "difficulty": 1,
+          "stem": "【复习】下列哪一条最符合 System / User / Assistant 的职责划分？",
+          "options": [
+            "System 管稳定规则与输出格式，User 管可变输入，Assistant 管历史回复",
+            "System 承载每轮变化的用户输入",
+            "Assistant 负责设定角色优先级",
+            "三种角色可随意互换，效果等价"
+          ],
+          "answer": 0,
+          "explain": "本题为 L1 层复习巩固，对应 12-28 已推送的「三种消息角色」：稳定规则放 System、可变数据放 User，是提示词可维护性的第一原则。"
+        },
+        {
+          "id": "Q-20261229-10",
+          "sig": "T08|L1|辨析",
+          "topic_id": "T08",
+          "spiral": "L1",
+          "difficulty": 1,
+          "stem": "【复习】发现 API Key 曾被提交进仓库，正确的首要动作是？",
+          "options": [
+            "删除该文件并提交一次即可",
+            "把 Key 改写到 .gitignore 里",
+            "立即轮换凭据使旧 Key 失效，再排查日志与历史提交",
+            "降低 temperature 重新部署"
+          ],
+          "answer": 2,
+          "explain": "本题为 L1 层复习巩固，对应 12-28 已推送的「API Key 必须退出代码仓库」：Git 历史不可撤销，只能靠轮换使旧凭据失效，并配合环境变量注入与日志脱敏。"
+        }
+      ]
     }
   ],
   "pushLog": [
@@ -1439,6 +1733,38 @@ footer{text-align:center;font-size:11.5px;color:var(--ink3);padding:14px}
         "Q-20261228-08",
         "Q-20261228-09",
         "Q-20261228-10"
+      ],
+      "knowledge_count": 10,
+      "quiz_count": 10,
+      "channel": "学习页面归档",
+      "rule": "R0 基线配额"
+    },
+    {
+      "date": "2026-12-29",
+      "stage": "S1",
+      "knowledge_ids": [
+        "K-20261229-01",
+        "K-20261229-02",
+        "K-20261229-03",
+        "K-20261229-04",
+        "K-20261229-05",
+        "K-20261229-06",
+        "K-20261229-07",
+        "K-20261229-08",
+        "K-20261229-09",
+        "K-20261229-10"
+      ],
+      "quiz_ids": [
+        "Q-20261229-01",
+        "Q-20261229-02",
+        "Q-20261229-03",
+        "Q-20261229-04",
+        "Q-20261229-05",
+        "Q-20261229-06",
+        "Q-20261229-07",
+        "Q-20261229-08",
+        "Q-20261229-09",
+        "Q-20261229-10"
       ],
       "knowledge_count": 10,
       "quiz_count": 10,
@@ -1483,7 +1809,7 @@ function coveredTopics(){return new Set(allK().map(k=>k.topic_id))}
 
 function initHeader(){
   $('badges').innerHTML=`<span class="badge">方案 ${esc(D.meta.plan)}</span><span class="badge">${esc(D.meta.start)}</span><span class="badge gray">每天 ${esc(D.meta.schedule.split(' ').pop()||'10:15')}</span><span class="badge gray">去重窗口 ${D.meta.dedup_window_days} 天</span><span class="badge gray">v${esc(D.meta.version)}</span><span class="badge gray" title="本项目由 WorkBuddy 生成">✦ 来自 WorkBuddy</span>`;
-  $('footer').innerHTML=`数据源 data/state.json · 由 build.py 幂等渲染 · 构建时间 2026-12-28 19:42 · 调度与内容生成解耦<br><span style="color:var(--brand);font-weight:600">由 WorkBuddy 生成 · Generated with WorkBuddy</span>`;
+  $('footer').innerHTML=`数据源 data/state.json · 由 build.py 幂等渲染 · 构建时间 2026-12-29 10:28 · 调度与内容生成解耦<br><span style="color:var(--brand);font-weight:600">由 WorkBuddy 生成 · Generated with WorkBuddy</span>`;
 }
 function renderMetrics(){
   const k=allK().length,q=allQ().length,rec=D.studyRecord,acc=rec.length?(rec.reduce((a,r)=>a+(r.correct||0),0)/Math.max(1,rec.reduce((a,r)=>a+(r.answered||0),0))):null;
