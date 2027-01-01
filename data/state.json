@@ -2598,6 +2598,100 @@
   ],
   "studyRecord": [
     {
+      "date": "2026-12-28",
+      "submitted_at": "2027-01-01T07:34:25.287Z",
+      "quiz_total": 10,
+      "answered": 10,
+      "correct": 8,
+      "accuracy": 0.8,
+      "partial": false,
+      "studied": 10,
+      "note": "页面提交",
+      "details": [
+        {
+          "id": "Q-20261228-01",
+          "topic_id": "T01",
+          "spiral": "L1",
+          "chosen": 0,
+          "answer": 1,
+          "correct": false
+        },
+        {
+          "id": "Q-20261228-02",
+          "topic_id": "T02",
+          "spiral": "L1",
+          "chosen": 1,
+          "answer": 1,
+          "correct": true
+        },
+        {
+          "id": "Q-20261228-03",
+          "topic_id": "T03",
+          "spiral": "L1",
+          "chosen": 0,
+          "answer": 0,
+          "correct": true
+        },
+        {
+          "id": "Q-20261228-04",
+          "topic_id": "T04",
+          "spiral": "L1",
+          "chosen": 1,
+          "answer": 1,
+          "correct": true
+        },
+        {
+          "id": "Q-20261228-05",
+          "topic_id": "T05",
+          "spiral": "L1",
+          "chosen": 1,
+          "answer": 1,
+          "correct": true
+        },
+        {
+          "id": "Q-20261228-06",
+          "topic_id": "T06",
+          "spiral": "L1",
+          "chosen": 0,
+          "answer": 1,
+          "correct": false
+        },
+        {
+          "id": "Q-20261228-07",
+          "topic_id": "T07",
+          "spiral": "L1",
+          "chosen": 1,
+          "answer": 1,
+          "correct": true
+        },
+        {
+          "id": "Q-20261228-08",
+          "topic_id": "T08",
+          "spiral": "L1",
+          "chosen": 3,
+          "answer": 3,
+          "correct": true
+        },
+        {
+          "id": "Q-20261228-09",
+          "topic_id": "T09",
+          "spiral": "L1",
+          "chosen": 1,
+          "answer": 1,
+          "correct": true
+        },
+        {
+          "id": "Q-20261228-10",
+          "topic_id": "T10",
+          "spiral": "L1",
+          "chosen": 1,
+          "answer": 1,
+          "correct": true
+        }
+      ],
+      "source_file": "study-record-2026-12-28.json"
+    },
+    {
       "date": "2026-12-30",
       "submitted_at": "2026-12-30T13:05:23.219Z",
       "quiz_total": 10,
