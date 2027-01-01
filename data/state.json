@@ -2690,6 +2690,100 @@
         }
       ],
       "source_file": "study-record-2026-12-30.json"
+    },
+    {
+      "date": "2027-01-01",
+      "submitted_at": "2027-01-01T07:31:16.387Z",
+      "quiz_total": 10,
+      "answered": 10,
+      "correct": 10,
+      "accuracy": 1,
+      "partial": false,
+      "studied": 12,
+      "note": "页面提交",
+      "details": [
+        {
+          "id": "Q-20270101-01",
+          "topic_id": "T11",
+          "spiral": "L3",
+          "chosen": 0,
+          "answer": 0,
+          "correct": true
+        },
+        {
+          "id": "Q-20270101-02",
+          "topic_id": "T12",
+          "spiral": "L3",
+          "chosen": 3,
+          "answer": 3,
+          "correct": true
+        },
+        {
+          "id": "Q-20270101-03",
+          "topic_id": "T13",
+          "spiral": "L3",
+          "chosen": 1,
+          "answer": 1,
+          "correct": true
+        },
+        {
+          "id": "Q-20270101-04",
+          "topic_id": "T14",
+          "spiral": "L3",
+          "chosen": 2,
+          "answer": 2,
+          "correct": true
+        },
+        {
+          "id": "Q-20270101-05",
+          "topic_id": "T15",
+          "spiral": "L3",
+          "chosen": 2,
+          "answer": 2,
+          "correct": true
+        },
+        {
+          "id": "Q-20270101-06",
+          "topic_id": "T19",
+          "spiral": "L2",
+          "chosen": 1,
+          "answer": 1,
+          "correct": true
+        },
+        {
+          "id": "Q-20270101-07",
+          "topic_id": "T18",
+          "spiral": "L2",
+          "chosen": 0,
+          "answer": 0,
+          "correct": true
+        },
+        {
+          "id": "Q-20270101-08",
+          "topic_id": "T04",
+          "spiral": "L3",
+          "chosen": 1,
+          "answer": 1,
+          "correct": true
+        },
+        {
+          "id": "Q-20270101-09",
+          "topic_id": "T03",
+          "spiral": "L4",
+          "chosen": 3,
+          "answer": 3,
+          "correct": true
+        },
+        {
+          "id": "Q-20270101-10",
+          "topic_id": "T02",
+          "spiral": "L4",
+          "chosen": 2,
+          "answer": 2,
+          "correct": true
+        }
+      ],
+      "source_file": "study-record-2027-01-01.json"
     }
   ],
   "changeLog": [
